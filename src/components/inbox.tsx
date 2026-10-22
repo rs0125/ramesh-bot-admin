@@ -810,7 +810,13 @@ function ConversationThread({
                     </span>
                   )}
                   {item.direction === 'outbound' && (
-                    <span>{item.source === 'admin' ? 'Admin message' : 'Automatic reply'}</span>
+                    <span>
+                      {item.source === 'admin'
+                        ? 'Admin message'
+                        : item.source === 'automation'
+                          ? 'Automated message'
+                          : 'Automatic reply'}
+                    </span>
                   )}
                 </div>
                 <p>{item.text}</p>

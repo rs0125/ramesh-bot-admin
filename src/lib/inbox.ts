@@ -54,7 +54,8 @@ export function inboxPage(data: Record<string, unknown>): InboxPage {
   if (
     !validCursor(data.nextCursor) ||
     !Array.isArray(data.messages) ||
-    data.messages.length > 50 ||
+    // Each of the worker's 25 rows can include an inbound, two transcript chunks, and a reply.
+    data.messages.length > 100 ||
     !data.messages.every(
       (item) =>
         record(item) &&
@@ -66,7 +67,7 @@ export function inboxPage(data: Record<string, unknown>): InboxPage {
         (item.senderId === null || typeof item.senderId === 'string') &&
         typeof item.senderName === 'string' &&
         ['inbound', 'outbound'].includes(String(item.direction)) &&
-        ['whatsapp', 'assistant', 'admin'].includes(String(item.source)) &&
+        ['whatsapp', 'assistant', 'admin', 'automation'].includes(String(item.source)) &&
         typeof item.mentionsBot === 'boolean' &&
         date(item.at) &&
         typeof item.kind === 'string' &&

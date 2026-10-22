@@ -212,6 +212,15 @@ test('admin, greeting policy, persisted state, outages, and session revocation w
     await expect(
       page.locator('.message-list').getByText('Can we arrange a call?', { exact: true }),
     ).toBeVisible();
+    // These responses pass through the real server validator, with no browser API interception.
+    await expect(page.locator('.message-bubble')).toHaveCount(71);
+    await expect(
+      page.locator('.message-bubble').getByText('_"Voice update 1"_', { exact: true }),
+    ).toBeVisible();
+    const notification = page
+      .locator('.message-bubble')
+      .filter({ hasText: 'Your warehouse shortlist is ready.' });
+    await expect(notification.getByText('Automated message', { exact: true })).toBeVisible();
     await expect(
       page.locator('.message-list').getByText('I will join the visit.', { exact: true }),
     ).toHaveCount(0);

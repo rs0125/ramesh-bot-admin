@@ -20,6 +20,36 @@ const saved: State = await readFile(path, 'utf8')
   .catch(() => ({ enabled: false, paired: false, sessions: {}, attempts: 0, resets: 0 }));
 const group = '123456@g.us';
 const direct = '20000000000@s.whatsapp.net';
+// Worker rows expand into inbound, transcript, and reply bubbles before reaching the admin.
+const voiceHistory: InboxMessage[] = Array.from({ length: 23 }, (_, index) => {
+  const message: InboxMessage = {
+    id: `voice-${index}`,
+    chatId: direct,
+    text: `Voice update ${index + 1}`,
+    senderId: direct,
+    senderName: 'Kavya',
+    direction: 'inbound',
+    source: 'whatsapp',
+    mentionsBot: false,
+    at: new Date(Date.now() - 120000 + index * 1000).toISOString(),
+    status: 'RECEIVED',
+    kind: 'audio',
+  };
+  const outbound: InboxMessage = {
+    ...message,
+    senderId: null,
+    senderName: 'Ramesh',
+    direction: 'outbound',
+    source: 'assistant',
+    status: 'SENT',
+    kind: 'text',
+  };
+  return [
+    message,
+    { ...outbound, id: `${message.id}:transcript:0`, text: `_"${message.text}"_` },
+    { ...outbound, id: `${message.id}:reply`, text: `Received voice update ${index + 1}.` },
+  ];
+}).flat();
 saved.messages ??= [
   {
     id: '11111111-1111-4111-8111-111111111111',
@@ -45,6 +75,20 @@ saved.messages ??= [
     mentionsBot: true,
     at: new Date(Date.now() - 20000).toISOString(),
     status: 'RECEIVED',
+    kind: 'text',
+  },
+  ...voiceHistory,
+  {
+    id: '55555555-5555-4555-8555-555555555555:reply',
+    chatId: direct,
+    text: 'Your warehouse shortlist is ready.',
+    senderId: null,
+    senderName: 'Ramesh',
+    direction: 'outbound',
+    source: 'automation',
+    mentionsBot: false,
+    at: new Date(Date.now() - 15000).toISOString(),
+    status: 'SENT',
     kind: 'text',
   },
   {

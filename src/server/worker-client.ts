@@ -34,7 +34,9 @@ async function request(
     ...(body ? { body: JSON.stringify(body) } : {}),
     cache: 'no-store',
     redirect: 'error',
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(
+      path === '/v1/control' && body?.action === 'relink' ? 30_000 : 15_000,
+    ),
   });
   const reader = response.body?.getReader();
   if (!reader) throw new Error('Worker returned no data');
@@ -103,6 +105,7 @@ export async function requestWorker(action?: BotAction): Promise<BotStatus> {
   ];
   const metrics = data.metrics as Record<string, unknown> | undefined;
   if (
+    (data.canRelink !== undefined && typeof data.canRelink !== 'boolean') ||
     !states.includes(String(data.state)) ||
     !(data.qr === null || typeof data.qr === 'string') ||
     typeof data.updatedAt !== 'string' ||

@@ -10,6 +10,7 @@ const path = join(directory, 'fixture.json');
 type State = {
   enabled: boolean;
   paired: boolean;
+  loggedOut?: boolean;
   sessions: Record<string, number>;
   attempts: number;
   resets: number;
@@ -111,6 +112,7 @@ const persist = () => {
   return (writes = writes.then(() => writeFile(path, data)));
 };
 const status: BotStatus = {
+  canRelink: true,
   state: 'stopped',
   qr: null,
   startedAt: new Date().toISOString(),
@@ -119,7 +121,13 @@ const status: BotStatus = {
   events: [],
 };
 function update() {
-  status.state = saved.enabled ? (saved.paired ? 'connected' : 'pairing') : 'stopped';
+  status.state = saved.enabled
+    ? saved.paired
+      ? saved.loggedOut
+        ? 'error'
+        : 'connected'
+      : 'pairing'
+    : 'stopped';
   status.qr =
     status.state === 'pairing' ? 'synthetic-local-test-qr-never-valid-for-whatsapp' : null;
 }
@@ -148,6 +156,12 @@ const servers = [4311, 4312].map((port) =>
       const url = new URL(request.url ?? '/', 'http://fixture');
       if (port === 4312 && body.action === 'pair') {
         saved.paired = true;
+        saved.loggedOut = false;
+        update();
+        await persist();
+        send({ ok: true });
+      } else if (port === 4312 && body.action === 'logout') {
+        saved.loggedOut = true;
         update();
         await persist();
         send({ ok: true });
@@ -205,6 +219,7 @@ const servers = [4311, 4312].map((port) =>
         send({ requestId: body.requestId, status: duplicate ? 'duplicate' : 'queued' });
       } else if (request.url === '/v1/status') send(status);
       else if (request.url === '/v1/control') {
+        if (body.action === 'relink') saved.paired = false;
         saved.enabled = body.action !== 'disconnect';
         update();
         await persist();

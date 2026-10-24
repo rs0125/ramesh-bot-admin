@@ -27,7 +27,7 @@ The worker's conversation path is LangGraph `converser → formatter`, followed 
 | `POST /api/session`     | Login limit check and creation of an eight-hour session hash                                                          |
 | `DELETE /api/session`   | Session revocation before cookie removal                                                                              |
 | `GET /api/bot/status`   | Authenticated `GET /v1/status`                                                                                        |
-| `POST /api/bot/control` | Authenticated `POST /v1/control` with connect/disconnect/reconnect                                                    |
+| `POST /api/bot/control` | Authenticated `POST /v1/control` with connect/disconnect/reconnect/relink                                             |
 | `GET /api/bot/inbox`    | Authenticated `GET /v1/inbox/conversations`; with `chatId`, `GET /v1/inbox/messages`. Both accept an opaque `cursor`. |
 | `POST /api/bot/inbox`   | Same-origin authenticated `POST /v1/inbox/send` with existing chat ID, 1–4,000 characters, and idempotency UUID.      |
 

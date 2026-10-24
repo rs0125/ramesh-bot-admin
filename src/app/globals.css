@@ -1212,6 +1212,18 @@ textarea {
   width: 15px;
   height: 15px;
 }
+.connection-recovery {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 24px 20px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.connection-recovery .button {
+  font-size: 12px;
+}
 .panel-footnote {
   display: flex;
   align-items: center;

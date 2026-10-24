@@ -8,6 +8,7 @@ import { Inbox } from './inbox';
 import { Brand } from './brand';
 import { Icon, type IconName } from './icon';
 import { SignOutDialog } from './sign-out-dialog';
+import { RelinkDialog } from './relink-dialog';
 import { useWorkspaceNavigation, workspaceSections } from './use-workspace-navigation';
 import { ContentSkeleton, Skeleton } from './loading-skeleton';
 import { SessionDialog } from './session-dialog';
@@ -37,6 +38,7 @@ export function Dashboard() {
   const [inboxFocused, setInboxFocused] = useState(false);
   const [draftSummary, setDraftSummary] = useState({ count: 0, pending: 0 });
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [confirmRelink, setConfirmRelink] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [sessionVersion, setSessionVersion] = useState(0);
   const [statusRefresh, setStatusRefresh] = useState(0);
@@ -54,6 +56,7 @@ export function Dashboard() {
     setFresh(false);
     setStatus(null);
     setConfirmSignOut(false);
+    setConfirmRelink(false);
     setSessionExpired(true);
   }, [sessionVersion]);
 
@@ -414,19 +417,21 @@ export function Dashboard() {
                   </div>
                 )}
                 <h3>
-                  {connected
-                    ? 'WhatsApp is connected'
-                    : pairing
-                      ? 'Scan to connect WhatsApp'
-                      : !fresh && error
-                        ? 'Connection unavailable'
-                        : transitioning
-                          ? busy === 'disconnect' || status?.state === 'disconnecting'
-                            ? 'Disconnecting WhatsApp…'
-                            : 'Connecting to WhatsApp…'
-                          : !fresh
-                            ? 'Checking connection…'
-                            : 'Connect WhatsApp'}
+                  {busy === 'relink'
+                    ? 'Preparing a new QR code…'
+                    : connected
+                      ? 'WhatsApp is connected'
+                      : pairing
+                        ? 'Scan to connect WhatsApp'
+                        : !fresh && error
+                          ? 'Connection unavailable'
+                          : transitioning
+                            ? busy === 'disconnect' || status?.state === 'disconnecting'
+                              ? 'Disconnecting WhatsApp…'
+                              : 'Connecting to WhatsApp…'
+                            : !fresh
+                              ? 'Checking connection…'
+                              : 'Connect WhatsApp'}
                 </h3>
                 {!connected && !pairing && (
                   <p>
@@ -514,6 +519,19 @@ export function Dashboard() {
                       : 'Disconnect'}
                 </button>
               </div>
+              {status?.canRelink && !pairing && (
+                <div className="connection-recovery">
+                  <p>Logged out or unable to reconnect?</p>
+                  <button
+                    className="button secondary"
+                    disabled={!!busy || !fresh || transitioning || logoutBusy}
+                    onClick={() => setConfirmRelink(true)}
+                  >
+                    <Icon name="phone" />
+                    {busy === 'relink' ? 'Preparing QR code…' : 'Relink WhatsApp'}
+                  </button>
+                </div>
+              )}
               {!pairing && (
                 <p className="panel-footnote">
                   <Icon name="shield" /> Disconnect pauses incoming messages and replies.
@@ -616,6 +634,14 @@ export function Dashboard() {
           setSessionVersion(sessionGeneration.current);
           setError('');
           setSessionExpired(false);
+        }}
+      />
+      <RelinkDialog
+        open={confirmRelink && fresh && !busy && !logoutBusy && !sessionExpired}
+        onCancel={() => setConfirmRelink(false)}
+        onConfirm={() => {
+          setConfirmRelink(false);
+          void control('relink');
         }}
       />
     </div>

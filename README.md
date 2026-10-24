@@ -38,6 +38,13 @@ For conversational testing, run `npm run dev:chat` **in the worker repository** 
 
 This admin at port **3010** controls the worker named by `WORKER_API_URL`. Pointing it at production makes its connect/disconnect/reconnect controls affect the real account. The live linked account belongs to EC2; do not start the retired local pairing alongside it or send real WhatsApp test messages.
 
+For a logged-out or invalid WhatsApp session, use **Connection → Relink WhatsApp → Get a new QR code**,
+then scan through WhatsApp **Linked devices → Link a device** with the same account. The worker
+backs up its SQLite state before replacing only the saved WhatsApp authentication. Inbox and
+settings are preserved. Ordinary Reconnect retries the existing login. Relink appears only when
+the worker advertises `canRelink`; deploy the compatible worker first. Backup failures leave the
+worker disconnected and appear as a control error; check worker storage before retrying.
+
 The production worker API is **`https://wareongo-ramesh.duckdns.org`**, verified on 3 October 2026. Set server-side `WORKER_API_URL` to that origin and privately configure the matching production worker token. Caddy runs on the worker's own EC2 instance; only ports 80/443 are public and every API route requires the token. The [documented SSM tunnel](https://github.com/rs0125/ramesh-bot/blob/main/docs/ec2-operations.md) on local port **3013** remains available as an alternative. Port 3012 stays available for the fake chat GUI.
 
 ## Structure

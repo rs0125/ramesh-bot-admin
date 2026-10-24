@@ -9,7 +9,12 @@ export async function POST(request: Request) {
     if (!(await isAdmin())) return privateJson({ error: 'Sign in to continue' }, 401);
     if (!isSameOrigin(request)) return privateJson({ error: 'Origin rejected' }, 403);
     const { action } = await readJson(request, 1024);
-    if (action !== 'connect' && action !== 'disconnect' && action !== 'reconnect')
+    if (
+      action !== 'connect' &&
+      action !== 'disconnect' &&
+      action !== 'reconnect' &&
+      action !== 'relink'
+    )
       return privateJson({ error: 'Invalid action' }, 400);
     return privateJson(await requestWorker(action as BotAction));
   } catch (error) {

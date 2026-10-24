@@ -39,6 +39,9 @@ test('admin, greeting policy, persisted state, outages, and session revocation w
   page.on('pageerror', (error) => errors.push(error.message));
 
   expect((await request.get('/api/bot/status')).status()).toBe(401);
+  expect((await request.post('/api/bot/control', { data: { action: 'relink' } })).status()).toBe(
+    401,
+  );
   expect((await request.get('/api/bot/inbox')).status()).toBe(401);
   expect((await request.post('/api/bot/inbox', { data: {} })).status()).toBe(401);
   expect((await request.get('http://127.0.0.1:4311/v1/status')).status()).toBe(401);
@@ -123,6 +126,30 @@ test('admin, greeting policy, persisted state, outages, and session revocation w
   await simulate({ action: 'pair' });
   await expect(page.getByRole('heading', { name: 'WhatsApp is connected' })).toBeVisible();
   await expect(page.getByRole('img', { name: /Scan this QR/ })).toHaveCount(0);
+  await simulate({ action: 'logout' });
+  await expect.poll(async () => (await status()).state).toBe('error');
+  await page.getByRole('button', { name: 'Connect WhatsApp' }).click();
+  await expect(page.getByRole('button', { name: 'Relink WhatsApp' })).toBeEnabled();
+  expect((await status()).state).toBe('error');
+  await expect(page.getByRole('img', { name: /Scan this QR/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Relink WhatsApp' }).click();
+  const relinkDialog = page.getByRole('dialog', { name: 'Relink WhatsApp?' });
+  await expect(relinkDialog).toBeVisible();
+  await expect(relinkDialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await relinkDialog.getByRole('button', { name: 'Cancel' }).click();
+  expect((await status()).state).toBe('error');
+  await expect(page.getByRole('button', { name: 'Relink WhatsApp' })).toBeFocused();
+  await page.getByRole('button', { name: 'Relink WhatsApp' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await relinkDialog.screenshot({ path: '/tmp/ramesh-relink-dialog-mobile.png' });
+  await relinkDialog.getByRole('button', { name: 'Get a new QR code' }).click();
+  await expect(page.getByRole('img', { name: /Scan this QR/ })).toBeVisible();
+  await page
+    .locator('.connection-panel')
+    .screenshot({ path: '/tmp/ramesh-relinked-qr-mobile.png' });
+  await simulate({ action: 'pair' });
+  await expect(page.getByRole('heading', { name: 'WhatsApp is connected' })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 1000 });
   if (!process.env.BOT_WORKER_DIR) {
     await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible();
     await page.getByRole('button', { name: /Site visits/ }).click();
@@ -311,18 +338,20 @@ test('admin, greeting policy, persisted state, outages, and session revocation w
       { chatId: '123456@g.us', id: 'mention-1', text: 'hello' },
     ]);
     await simulate({ action: 'messages', type: 'append', messages: [message('history')] });
+    // Recent offline deliveries arrive as append and are processed by the current worker.
+    await expect.poll(async () => (await outbound()).length).toBe(3);
     await supervisor('restart-worker');
     await expect.poll(async () => (await status()).state).toBe('connected');
     await simulate({ action: 'messages', messages: [dm, mentioned, message('new-after-restart')] });
     await expect.poll(async () => (await status()).metrics.duplicates).toBe(2);
-    await expect.poll(async () => (await outbound()).length).toBe(3);
+    await expect.poll(async () => (await outbound()).length).toBe(4);
 
     const uncertain = message('uncertain');
     await simulate({ action: 'messages', uncertainSend: true, messages: [uncertain] });
     await expect.poll(async () => (await status()).metrics.errors).toBe(1);
     await simulate({ action: 'messages', messages: [uncertain] });
     await expect.poll(async () => (await status()).metrics.duplicates).toBe(3);
-    expect((await outbound()).length).toBe(4);
+    expect((await outbound()).length).toBe(5);
   }
 
   await page.getByRole('button', { name: 'Disconnect', exact: true }).click();

@@ -133,8 +133,13 @@ const server = createServer((request, response) => {
       await startWorker();
     } else if (request.url === '/stop-worker') await stop(worker);
     else if (request.url === '/start-worker') await startWorker();
-    else if (request.url === '/restart-admin') {
+    else if (
+      request.url === '/restart-admin' ||
+      request.url === '/restart-admin-with-fresh-login-key'
+    ) {
       await stop(admin);
+      if (request.url === '/restart-admin-with-fresh-login-key')
+        env.ADMIN_SESSION_SECRET = randomBytes(32).toString('base64url');
       await startAdmin();
     } else {
       response.writeHead(404).end();

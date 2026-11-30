@@ -12,13 +12,12 @@ type State = {
   paired: boolean;
   loggedOut?: boolean;
   sessions: Record<string, number>;
-  attempts: number;
-  resets: number;
+  loginBuckets: Record<string, { attempts: number; resets: number }>;
   messages?: InboxMessage[];
 };
 const saved: State = await readFile(path, 'utf8')
   .then((data) => JSON.parse(data) as State)
-  .catch(() => ({ enabled: false, paired: false, sessions: {}, attempts: 0, resets: 0 }));
+  .catch(() => ({ enabled: false, paired: false, sessions: {}, loginBuckets: {} }));
 const group = '123456@g.us';
 const direct = '20000000000@s.whatsapp.net';
 // Worker rows expand into inbound, transcript, and reply bubbles before reaching the admin.
@@ -235,15 +234,15 @@ const servers = [4311, 4312].map((port) =>
             : { ok: true },
         );
       } else if (request.url === '/v1/admin/attempt') {
-        if (saved.resets <= Date.now()) {
-          saved.attempts = 0;
-          saved.resets = Date.now() + 60_000;
-        }
-        saved.attempts++;
+        const key = String(body.key);
+        let bucket = saved.loginBuckets[key];
+        if (!bucket || bucket.resets <= Date.now())
+          bucket = saved.loginBuckets[key] = { attempts: 0, resets: Date.now() + 60_000 };
+        bucket.attempts++;
         await persist();
         send({
-          allowed: saved.attempts <= 10,
-          retryAfter: Math.max(1, Math.ceil((saved.resets - Date.now()) / 1000)),
+          allowed: bucket.attempts <= 10,
+          retryAfter: Math.max(1, Math.ceil((bucket.resets - Date.now()) / 1000)),
         });
       } else {
         response.writeHead(404);

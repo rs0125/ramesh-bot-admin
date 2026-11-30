@@ -632,21 +632,30 @@ adversarialFlows();
 test('login limits survive admin restarts and untrusted forwarding headers', async ({
   request,
 }) => {
-  // The earlier successful sign-in counts too; exhaust the same persisted local bucket.
-  let limited = false;
-  for (let attempt = 0; attempt < 11; attempt++) {
+  // A fresh identity avoids inheriting a nearly expired bucket from earlier scenarios.
+  expect(
+    (
+      await request.post('http://127.0.0.1:4313/restart-admin-with-fresh-login-key', {
+        headers,
+      })
+    ).ok(),
+  ).toBeTruthy();
+  expect(
+    (
+      await request.post('/api/session', { data: { password }, headers: { Origin: origin } })
+    ).status(),
+  ).toBe(200);
+  // The successful sign-in counts toward the same ten-attempt limit.
+  for (let attempt = 0; attempt < 10; attempt++) {
     const response = await request.post('/api/session', {
       data: { password: 'wrong' },
       headers: { Origin: origin, 'X-Forwarded-For': `198.51.100.${attempt}` },
     });
-    if (response.status() === 429) {
-      limited = true;
+    if (attempt === 9) {
+      expect(response.status()).toBe(429);
       expect(Number(response.headers()['retry-after'])).toBeGreaterThan(0);
-      break;
-    }
-    expect(response.status()).toBe(401);
+    } else expect(response.status()).toBe(401);
   }
-  expect(limited).toBe(true);
   expect(
     (await request.post('http://127.0.0.1:4313/restart-admin', { headers })).ok(),
   ).toBeTruthy();

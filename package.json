@@ -17,21 +17,21 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "qrcode": "1.5.4",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "server-only": "0.0.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
-    "@types/node": "22.20.4",
-    "@types/qrcode": "1.5.5",
-    "@types/react": "19.3.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.7",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "dotenv": "17.4.1",
+    "dotenv": "17.4.2",
     "prettier": "3.6.2",
-    "tsx": "4.20.6",
+    "tsx": "4.23.15",
     "typescript": "5.9.3"
   },
   "engines": {
